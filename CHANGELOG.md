@@ -3,7 +3,7 @@
 All notable changes. The stability guarantee and deprecation policy are in
 [docs/contract.md](docs/contract.md).
 
-## Unreleased
+## 0.15.1
 ### Fixed
 
 - Windows: a render is no longer cancelled at random with `render_cancelled_parent_exited`
