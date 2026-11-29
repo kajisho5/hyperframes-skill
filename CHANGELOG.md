@@ -3,6 +3,10 @@
 All notable changes. The stability guarantee and deprecation policy are in
 [docs/contract.md](docs/contract.md).
 
+## 0.15.2
+
+- fix(text): CodeRabbit's open Minor findings on #37 and #38 (#44) (661f9a6)
+
 ## 0.15.1
 ### Fixed
 
