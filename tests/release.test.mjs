@@ -178,6 +178,10 @@ test("plan and notes against a throwaway git repository", () => {
 
 // ---- workflow hardening ----
 
+test("contract-diff.yml also runs when the pull request's target branch is changed", () => {
+  assert.match(read(".github/workflows/contract-diff.yml"), /^ {2}pull_request:\n {4}types: \[opened, synchronize, reopened, edited\]$/m);
+});
+
 const WORKFLOWS = [".github/workflows/release.yml", ".github/workflows/autolabel.yml"];
 
 test("release and autolabel pin every action to a full commit SHA", () => {

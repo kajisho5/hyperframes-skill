@@ -10,8 +10,10 @@ name: Contract diff
 
 # Every pull request, not only those whose diff touches the contract: a pull request that changed
 # the contract and then reverted it must have its label and comment brought back to contract:none.
+# `edited` (not a default type) covers a changed target branch, which changes what is compared.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
