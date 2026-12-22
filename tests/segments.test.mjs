@@ -2,10 +2,10 @@
 // Validation, markup and planning run without Chrome; the real renders are skipped with
 // HYPERFRAMES_SKILL_SKIP_RENDER_TESTS=1 like every other render test.
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { seamFromFrames } from "../lib/loop-seam.mjs";
+import { measureLoopSeam, seamFromFrames } from "../lib/loop-seam.mjs";
 import { readDeclared, readSegments, renderHtml, validateRequest } from "../lib/scene-spec.mjs";
 import { ffmpeg, FIXTURES, SKIP_RENDER, tmp, tool, writeJson } from "./helpers.mjs";
 
@@ -210,6 +210,14 @@ test("lower third in 0.5 s / loop 4 s / out 0.5 s: three files that add up to th
   // in colour; alpha is excluded, see framemd5 above
   const full = framemd5(out);
   for (const S of d.segments) assert.deepEqual(framemd5(S.output), full.slice(S.start_frame, S.start_frame + S.frames), S.name);
+});
+
+test("the seam of a PNG sequence is measured on its frames", { skip: SKIP_RENDER }, async () => {
+  const loop = join(tmp(), "50% lt.loop"); // a % in the path is not part of the frame pattern
+  mkdirSync(loop);
+  ffmpeg(["-f", "lavfi", "-i", "testsrc=s=64x64:r=10:d=1", join(loop.replaceAll("%", "%%"), "frame_%06d.png")]);
+  const seam = await measureLoopSeam({ record: () => ({}) }, loop);
+  assert.deepEqual([seam.measured, seam.frames], [true, 10], JSON.stringify(seam));
 });
 
 test("a loop composition edited so it does not close fails the seam check", { skip: SKIP_RENDER }, () => {

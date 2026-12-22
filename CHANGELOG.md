@@ -3,6 +3,14 @@
 All notable changes. The stability guarantee and deprecation policy are in
 [docs/contract.md](docs/contract.md).
 
+## Unreleased
+### Fixed
+
+- `render --codec png --segments` measures the loop's seam on the numbered frames. Before, ffmpeg was given
+  the sequence's directory, so `loop_seam` was never measured and the verified render failed.
+- `--kit`: a malformed `font_file` is refused only when it would be applied. Before, it was refused even when
+  `--font` overrides it or the template draws no caller-given text.
+
 ## 0.15.2
 
 - fix(text): CodeRabbit's open Minor findings on #37 and #38 (#44) (661f9a6)

@@ -112,6 +112,18 @@ test("explicit values and --font win over the kit; the kit fills nothing it lack
   assert.equal(applyKit(loadTemplate("stinger-logo-reveal"), F, { text: "Hi" }).font, serifFont());
 });
 
+test("a malformed font_file is refused only when it would be applied", () => {
+  const dir = tmp("hfs-kit-");
+  for (const font_file of ["", 7]) {
+    const K = loadKit(writeJson(join(dir, "font.json"), { font_file }));
+    assert.throws(() => applyKit(loadTemplate("title-card"), K, {}), (e) => e.kind === "input" && /font_file must be a path/.test(e.message));
+    const o = applyKit(loadTemplate("title-card"), K, {}, { font: serifFont() });
+    assert.equal(o.font, serifFont());
+    assert.deepEqual(o.report.overridden, [{ field: "font_file", to: "--font", by: "--font" }]);
+    assert.equal(applyKit(loadTemplate("stinger-geometric"), K, {}).report.unused[0].field, "font_file");
+  }
+});
+
 test("kit files are checked: JSON object, schema, colours spelling, colour format", () => {
   const dir = tmp("hfs-kit-");
   const bad = (obj) => {

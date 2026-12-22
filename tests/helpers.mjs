@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,12 +30,6 @@ let cleanupHooked = false;
 function hookCleanup() {
   if (cleanupHooked) return;
   cleanupHooked = true;
-  if (KEEP_TMP) {
-    process.on("exit", () => {
-      for (const dir of madeTmp) process.stderr.write(`kept test temp dir: ${dir}\n`);
-    });
-    return;
-  }
   process.on("exit", removeTmpDirs);
   for (const sig of ["SIGINT", "SIGTERM"]) {
     // remove, then end the way the signal would have (the listener is gone after once())
@@ -47,8 +41,13 @@ function hookCleanup() {
 }
 
 export function tmp(prefix = "hfs-test-") {
-  hookCleanup();
   const dir = mkdtempSync(join(TMP_ROOT, prefix));
+  if (KEEP_TMP) {
+    // printed when it is made, not at exit: a process ended by a signal runs no exit handler
+    writeSync(2, `kept test temp dir: ${dir}\n`);
+    return dir;
+  }
+  hookCleanup();
   madeTmp.add(dir);
   return dir;
 }

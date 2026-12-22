@@ -24,7 +24,7 @@ function child(root, body, extraEnv = {}) {
   const code = `import { tmp } from ${JSON.stringify(HELPERS)};\nimport { writeFileSync } from "node:fs";\n${body}`;
   return spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     encoding: "utf8",
-    env: { ...process.env, HYPERFRAMES_SKILL_TEST_TMPDIR: root, ...extraEnv },
+    env: { ...process.env, HYPERFRAMES_SKILL_TEST_TMPDIR: root, HYPERFRAMES_SKILL_KEEP_TEST_TMP: "", ...extraEnv },
   });
 }
 
@@ -49,7 +49,7 @@ test("tmp(): removed on SIGTERM, and the process still ends by that signal", { s
   const root = mkdtempSync(join(tmpdir(), "hfs-tmpcheck-"));
   try {
     const code = `import { tmp } from ${JSON.stringify(HELPERS)};\nconst d = tmp(); console.log(d); setInterval(() => {}, 1000);`;
-    const c = spawn(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, HYPERFRAMES_SKILL_TEST_TMPDIR: root } });
+    const c = spawn(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, HYPERFRAMES_SKILL_TEST_TMPDIR: root, HYPERFRAMES_SKILL_KEEP_TEST_TMP: "" } });
     const dir = await new Promise((resolve) => c.stdout.once("data", (b) => resolve(String(b).trim())));
     assert.ok(existsSync(dir));
     const ended = new Promise((resolve) => c.on("exit", (status, signal) => resolve({ status, signal })));
@@ -70,6 +70,14 @@ test("HYPERFRAMES_SKILL_KEEP_TEST_TMP=1 keeps them and prints where", () => {
     assert.match(left[0], /^hfs-kept-/);
     assert.ok(r.stderr.includes(join(root, left[0])));
     assert.equal(readFileSync(join(root, left[0], "f"), "utf8"), "x");
+  });
+});
+
+test("HYPERFRAMES_SKILL_KEEP_TEST_TMP=1 prints where even when the process is killed by a signal", { skip: process.platform === "win32" ? "Windows delivers no SIGTERM to a handler" : false }, () => {
+  withRoot((root) => {
+    const r = child(root, `tmp("hfs-kept-"); process.kill(process.pid, "SIGTERM"); setInterval(() => {}, 1000);`, { HYPERFRAMES_SKILL_KEEP_TEST_TMP: "1" });
+    assert.equal(r.signal, "SIGTERM");
+    assert.equal(r.stderr, `kept test temp dir: ${join(root, readdirSync(root)[0])}\n`);
   });
 });
 
